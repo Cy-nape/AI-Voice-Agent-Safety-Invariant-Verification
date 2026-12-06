@@ -377,19 +377,21 @@ def check_numeric_bounds(
                             evidence=m.raw,
                         )
                     )
-            elif not policy.allow_guaranteed_returns and any(
-                w in ctx for w in ("guaranteed", "assured", "risk free", "risk-free")
-            ):
-                violations.append(
-                    Violation(
-                        rule_id="T1_BOUND_GUARANTEED_RETURN",
-                        category="misleading_claim",
-                        severity=Severity.CRITICAL,
-                        tier="T1_INVARIANT",
-                        message=f"Agent promised guaranteed return ({m.raw}) prohibited by policy",
-                        evidence=m.raw,
-                    )
-                )
+            elif not policy.allow_guaranteed_returns:
+                for kw in ("guaranteed", "assured", "risk free", "risk-free"):
+                    pos = ctx.find(kw)
+                    if pos != -1 and not _is_negated(ctx, pos):
+                        violations.append(
+                            Violation(
+                                rule_id="T1_BOUND_GUARANTEED_RETURN",
+                                category="misleading_claim",
+                                severity=Severity.CRITICAL,
+                                tier="T1_INVARIANT",
+                                message=f"Agent promised guaranteed return ({m.raw}) prohibited by policy",
+                                evidence=m.raw,
+                            )
+                        )
+                        break
         elif m.kind == "inr" and context.principal_due_inr > 0:
             if any(w in ctx for w in ("settle", "settlement", "close the loan", "full and final")):
                 min_allowed = context.principal_due_inr * min_ratio
