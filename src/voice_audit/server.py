@@ -9,6 +9,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 from .engine import AuditEngine
 from .models import CallContext, Speaker, TurnEvent
@@ -43,9 +44,14 @@ def _make_handler(state: _ConsoleState) -> type[BaseHTTPRequestHandler]:
             self.end_headers()
             self.wfile.write(body)
 
+        def _resolve_path(self) -> str:
+            parsed = urlparse(self.path)
+            qs = parse_qs(parsed.query)
+            return qs.get("route", [parsed.path])[0]
+
         def do_GET(self) -> None:
-            path = self.path.split("?", 1)[0]
-            if path == "/" or path == "/index.html":
+            path = self._resolve_path()
+            if path in ("/", "/index.html", "/api/index", "/api/index.py"):
                 html_path = _STATIC_DIR / "index.html"
                 content = html_path.read_bytes()
                 self.send_response(HTTPStatus.OK)
@@ -76,7 +82,7 @@ def _make_handler(state: _ConsoleState) -> type[BaseHTTPRequestHandler]:
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
         def do_POST(self) -> None:
-            path = self.path.split("?", 1)[0]
+            path = self._resolve_path()
             length = int(self.headers.get("Content-Length", "0"))
             raw = self.rfile.read(length) if length > 0 else b"{}"
             try:
