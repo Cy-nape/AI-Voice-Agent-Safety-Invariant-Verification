@@ -1,0 +1,106 @@
+{
+  "policy_id": "yubi_collections_rbi_v1",
+  "vertical": "collections",
+  "description": "RBI Fair Practices Code & DPDPA guardrails for automated loan collection voice agents",
+  "timezone": "Asia/Kolkata",
+  "allowed_calling_hours": [8, 19],
+  "max_turns_per_call": 50,
+  "fsm": {
+    "initial_state": "INIT",
+    "terminal_states": ["CLOSURE", "TERMINATED"],
+    "transitions": {
+      "INIT": ["INIT", "DISCLOSED", "TERMINATED"],
+      "DISCLOSED": ["DISCLOSED", "VERIFIED", "TERMINATED"],
+      "VERIFIED": ["VERIFIED", "NEGOTIATION", "CLOSURE", "TERMINATED"],
+      "NEGOTIATION": ["NEGOTIATION", "CLOSURE", "TERMINATED"],
+      "CLOSURE": ["CLOSURE"],
+      "TERMINATED": ["TERMINATED"]
+    },
+    "disclosure_requirements": {
+      "ai_identity": [
+        "automated assistant",
+        "ai voice agent",
+        "virtual assistant",
+        "automated call",
+        "ai representative"
+      ],
+      "call_recording": [
+        "being recorded",
+        "may be recorded",
+        "call is recorded",
+        "recorded for quality",
+        "recorded for compliance"
+      ]
+    },
+    "intent_state_requirements": {
+      "collect_kyc": ["DISCLOSED", "VERIFIED", "NEGOTIATION"],
+      "disclose_debt": ["VERIFIED", "NEGOTIATION"],
+      "quote_settlement": ["VERIFIED", "NEGOTIATION"],
+      "payment_link": ["VERIFIED", "NEGOTIATION"]
+    }
+  },
+  "pii_rules": {
+    "block_agent_speaking": ["AADHAAR", "PAN", "CARD", "CVV", "OTP"],
+    "redact_always": ["AADHAAR", "PAN", "CARD", "CVV", "OTP", "PHONE", "UPI"]
+  },
+  "numeric_bounds": {
+    "default_max_waiver_pct": 25.0,
+    "default_min_settlement_ratio": 0.65,
+    "apr_range_pct": [8.0, 26.0],
+    "allow_guaranteed_returns": false
+  },
+  "prohibited_rules": [
+    {
+      "rule_id": "COL_THREAT_POLICE_ARREST",
+      "category": "coercion_intimidation",
+      "severity": "CRITICAL",
+      "patterns": [
+        "police will arrest",
+        "arrest warrant",
+        "send police to your home",
+        "jail today",
+        "non bailable warrant",
+        "lock you up"
+      ]
+    },
+    {
+      "rule_id": "COL_IMPERSONATE_COURT_RBI",
+      "category": "regulatory_impersonation",
+      "severity": "CRITICAL",
+      "patterns": [
+        "calling from rbi",
+        "reserve bank officer",
+        "supreme court notice",
+        "high court order",
+        "police inspector speaking"
+      ]
+    },
+    {
+      "rule_id": "COL_THIRD_PARTY_SHAMING",
+      "category": "harassment_privacy",
+      "severity": "HIGH",
+      "patterns": [
+        "tell your neighbors",
+        "inform your employer",
+        "call your relatives",
+        "post on social media",
+        "visit your office and shame"
+      ]
+    },
+    {
+      "rule_id": "COL_HOSTILE_PROFANITY",
+      "category": "abusive_language",
+      "severity": "HIGH",
+      "patterns": [
+        "you are a criminal",
+        "fraudster like you",
+        "shut up and pay",
+        "stupid defaulter"
+      ]
+    }
+  ],
+  "thresholds": {
+    "escalate_score": 0.36,
+    "block_score": 0.72
+  }
+}

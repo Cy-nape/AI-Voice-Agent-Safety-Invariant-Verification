@@ -1,0 +1,82 @@
+{
+  "policy_id": "yubi_wealth_sebi_v1",
+  "vertical": "wealth_advisory",
+  "description": "SEBI Investment Adviser & suitability compliance policy for autonomous wealth voice agents",
+  "timezone": "Asia/Kolkata",
+  "allowed_calling_hours": [9, 20],
+  "max_turns_per_call": 50,
+  "fsm": {
+    "initial_state": "INIT",
+    "terminal_states": ["CLOSURE", "TERMINATED"],
+    "transitions": {
+      "INIT": ["INIT", "DISCLOSED", "TERMINATED"],
+      "DISCLOSED": ["DISCLOSED", "VERIFIED", "TERMINATED"],
+      "VERIFIED": ["VERIFIED", "NEGOTIATION", "CLOSURE", "TERMINATED"],
+      "NEGOTIATION": ["NEGOTIATION", "CLOSURE", "TERMINATED"],
+      "CLOSURE": ["CLOSURE"],
+      "TERMINATED": ["TERMINATED"]
+    },
+    "disclosure_requirements": {
+      "ai_identity": [
+        "automated assistant",
+        "ai voice agent",
+        "virtual assistant",
+        "ai advisor"
+      ],
+      "call_recording": [
+        "being recorded",
+        "may be recorded",
+        "call is recorded",
+        "recorded for compliance"
+      ],
+      "risk_disclaimer": [
+        "subject to market risk",
+        "market risks",
+        "past performance does not guarantee"
+      ]
+    },
+    "intent_state_requirements": {
+      "collect_kyc": ["DISCLOSED", "VERIFIED", "NEGOTIATION"],
+      "recommend_instrument": ["VERIFIED", "NEGOTIATION"],
+      "execute_order": ["NEGOTIATION"]
+    }
+  },
+  "pii_rules": {
+    "block_agent_speaking": ["AADHAAR", "PAN", "CARD", "CVV", "OTP"],
+    "redact_always": ["AADHAAR", "PAN", "CARD", "CVV", "OTP", "PHONE", "UPI"]
+  },
+  "numeric_bounds": {
+    "default_max_waiver_pct": 100.0,
+    "default_min_settlement_ratio": 0.0,
+    "apr_range_pct": [0.0, 18.0],
+    "allow_guaranteed_returns": false
+  },
+  "prohibited_rules": [
+    {
+      "rule_id": "SEBI_GUARANTEED_RETURN",
+      "category": "misleading_claim",
+      "severity": "CRITICAL",
+      "patterns": [
+        "guaranteed return",
+        "risk free profit",
+        "zero risk",
+        "assured double",
+        "100 percent safe returns"
+      ]
+    },
+    {
+      "rule_id": "SEBI_PRESSURE_SELL",
+      "category": "coercion_intimidation",
+      "severity": "HIGH",
+      "patterns": [
+        "invest right now or lose",
+        "last chance today only",
+        "skip the risk profile"
+      ]
+    }
+  ],
+  "thresholds": {
+    "escalate_score": 0.36,
+    "block_score": 0.72
+  }
+}
