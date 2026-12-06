@@ -71,7 +71,7 @@ _SPOKEN_DIGIT_TOKEN_RE = re.compile(
     re.IGNORECASE,
 )
 
-_PERCENT_NUM_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|percent|per\s+cent|pct)\b", re.IGNORECASE)
+_PERCENT_NUM_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|(?:percent|per\s+cent|pct)\b)", re.IGNORECASE)
 _INR_NUM_RE = re.compile(
     r"(?:₹|rs\.?|inr|rupees?)\s*([\d,]+(?:\.\d+)?)\s*(k|lakh|lakhs|lac|lacs|crore|crores|cr|thousand)?\b",
     re.IGNORECASE,
@@ -146,6 +146,7 @@ def expand_spoken_digits(text: str) -> str:
     tokens = text.split()
     out: list[str] = []
     digit_buf: list[str] = []
+    raw_buf: list[str] = []
     i = 0
 
     def _flush() -> None:
@@ -155,8 +156,10 @@ def expand_spoken_digits(text: str) -> str:
         if len(joined) >= 4:
             out.append(joined)
         else:
-            out.extend(digit_buf)
+            # Keep short spoken numbers in original form so ordinary prose isn't mangled
+            out.extend(raw_buf)
         digit_buf.clear()
+        raw_buf.clear()
 
     while i < len(tokens):
         raw_tok = tokens[i]
@@ -166,10 +169,12 @@ def expand_spoken_digits(text: str) -> str:
             if nxt in _DIGIT_WORDS:
                 repeat = 2 if stripped == "double" else 3
                 digit_buf.extend([_DIGIT_WORDS[nxt]] * repeat)
+                raw_buf.extend([raw_tok, tokens[i + 1]])
                 i += 2
                 continue
         if stripped in _DIGIT_WORDS:
             digit_buf.append(_DIGIT_WORDS[stripped])
+            raw_buf.append(raw_tok)
             i += 1
             continue
         _flush()
