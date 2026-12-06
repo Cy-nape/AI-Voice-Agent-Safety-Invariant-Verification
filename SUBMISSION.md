@@ -2,7 +2,7 @@
 **Candidate Name:** Sahil
 **Institution & Roll Identifier:** VIT Bhopal University | 23BCY10104
 **GitHub Repository Link:** https://github.com/Cy-nape/AI-Voice-Agent-Safety-Invariant-Verification
-**Target Commit Hash:** cb17088e00d749767f645a28c09b88e02c5598cb
+**Target Commit Hash:** 8b508de7c1b533862067c86dafe97b9a0b528e9b
 
 ## 1. Problem Definition
 
