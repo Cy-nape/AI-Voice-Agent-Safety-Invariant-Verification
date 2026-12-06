@@ -78,3 +78,11 @@ docker run --rm yubi-voice-audit:latest
 - Run tests only: `make test`
 - Start the interactive Audit Operations Console (`http://127.0.0.1:8765`): `make serve`
 - Stress test with 25,000 calls across 4 threads: `make bench`
+
+## Audit Operations Console
+
+Run `make serve` locally (or deploy the serverless demo preview via `vercel.json` + `api/index.py`) to inspect live metrics, redacted audit streams, and test adversarial utterances interactively:
+
+![Audit Operations Console](doc/screenshots/console-overview.png)
+
+![Live Verdict Inspector](doc/screenshots/verdict-inspector.png)

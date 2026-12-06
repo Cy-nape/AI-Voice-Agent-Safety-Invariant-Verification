@@ -20,7 +20,10 @@ Each ASR/TTS turn traverses a four-stage cascade:
 
 ## 3. User Interface Design
 
-A zero-dependency single-page Audit Operations Console (`make serve`, port `8765`) displays live decision counts, active/evicted calls, SHA-256 ledger integrity, a redacted audit stream, and an interactive turn-verification sandbox to test policies, IST hours, and adversarial phrases live.
+A zero-dependency single-page Audit Operations Console (`make serve`, port `8765`, plus optional stateless Vercel preview via `api/index.py`) displays live decision counts, active/evicted calls, SHA-256 ledger integrity, a redacted audit stream, and an interactive turn-verification sandbox to test policies, IST hours, and adversarial utterances live:
+
+![Audit Operations Console](doc/screenshots/console-overview.png)
+![Live Verdict Inspector](doc/screenshots/verdict-inspector.png)
 
 ## 4. System Architecture & Technical Approach
 
