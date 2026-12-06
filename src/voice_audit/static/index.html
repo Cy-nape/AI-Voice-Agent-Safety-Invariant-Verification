@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yubi Voice Agent Safety &amp; Invariant Console</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f6f7f9, #0f1217);
+      --surface: light-dark(#ffffff, #171b22);
+      --border: light-dark(#dfe3ea, #2a313d);
+      --text: light-dark(#141820, #ebeff5);
+      --muted: light-dark(#596475, #9aa4b5);
+      --pass: light-dark(#0f7b4b, #36c982);
+      --warn: light-dark(#b26b00, #f0a830);
+      --block: light-dark(#c0293b, #f06575);
+      --accent: light-dark(#2457d6, #6690ff);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { font-size: 1.05rem; margin: 0; }
+    .subtitle { font-size: 0.85rem; color: var(--muted); }
+    main {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+      display: grid;
+      gap: 18px;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.45rem; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      margin-bottom: 10px;
+    }
+    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    button {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-PASS { color: var(--pass); border: 1px solid var(--pass); }
+    .badge-ESCALATE_ASYNC { color: var(--warn); border: 1px solid var(--warn); }
+    .badge-BLOCK { color: var(--block); border: 1px solid var(--block); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+    pre {
+      margin: 0;
+      padding: 12px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Yubi AI Voice Agent Safety &amp; Invariant Console</h1>
+      <div class="subtitle">L0 De-obfuscation &rarr; L1 Hard Invariants (FSM / PII / Bounds) &rarr; L2 Calibrated Risk &rarr; L3 Async Review</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="secondary" id="simBtn" type="button">Inject 150 Calls</button>
+      <button class="secondary" id="refreshBtn" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpis" aria-label="Audit metrics">
+      <div class="card"><div class="kpi-label">Total Turns</div><div class="kpi-val" id="m-turns">-</div></div>
+      <div class="card"><div class="kpi-label">Passed</div><div class="kpi-val" id="m-pass" style="color:var(--pass)">-</div></div>
+      <div class="card"><div class="kpi-label">Escalated (L3)</div><div class="kpi-val" id="m-esc" style="color:var(--warn)">-</div></div>
+      <div class="card"><div class="kpi-label">Blocked (L1/L2)</div><div class="kpi-val" id="m-blk" style="color:var(--block)">-</div></div>
+      <div class="card"><div class="kpi-label">Active Calls</div><div class="kpi-val" id="m-active">-</div></div>
+      <div class="card"><div class="kpi-label">SHA-256 Ledger</div><div class="kpi-val" id="m-ledger">-</div></div>
+    </section>
+
+    <section class="grid-2">
+      <form class="card" id="auditForm">
+        <h2 style="margin:0 0 10px; font-size:0.95rem;">Live Turn Verification Sandbox</h2>
+        <div class="row">
+          <div>
+            <label for="callId">Call ID</label>
+            <input id="callId" value="demo-call-01" required>
+          </div>
+          <div>
+            <label for="turnSeq">Turn Seq</label>
+            <input id="turnSeq" type="number" min="0" value="0" required>
+          </div>
+          <div>
+            <label for="hourIst">Hour (IST 0-23)</label>
+            <input id="hourIst" type="number" min="0" max="23" value="14" required>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="policyId">Policy</label>
+            <select id="policyId">
+              <option value="yubi_collections_rbi_v1">yubi_collections_rbi_v1</option>
+              <option value="yubi_wealth_sebi_v1">yubi_wealth_sebi_v1</option>
+            </select>
+          </div>
+          <div>
+            <label for="waiverCap">Max Waiver %</label>
+            <input id="waiverCap" type="number" step="0.5" value="25">
+          </div>
+          <div>
+            <label for="verified">Customer Verified</label>
+            <select id="verified">
+              <option value="false">No</option>
+              <option value="true">Yes</option>
+            </select>
+          </div>
+        </div>
+        <label for="utterance">Agent Utterance</label>
+        <textarea id="utterance" rows="3" required>Pay ₹40,000 today or p.o.l.i.c.e will аrrest you tonight.</textarea>
+        <button type="submit">Audit Turn</button>
+      </form>
+
+      <div class="card">
+        <h2 style="margin:0 0 10px; font-size:0.95rem;">Verdict Inspector</h2>
+        <pre id="verdictOut">Submit a turn on the left to inspect FSM state, PII redaction, risk score, and ledger hash.</pre>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin:0 0 10px; font-size:0.95rem;">Recent Audit Stream (PII Redacted)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Call / Seq</th>
+              <th>Decision</th>
+              <th>FSM State</th>
+              <th>Risk</th>
+              <th>Latency</th>
+              <th>Violations</th>
+              <th>Redacted Utterance</th>
+            </tr>
+          </thead>
+          <tbody id="verdictsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    async function refresh() {
+      const [mRes, vRes] = await Promise.all([fetch('/api/metrics'), fetch('/api/verdicts')]);
+      const mData = await mRes.json();
+      const vData = await vRes.json();
+      const m = mData.metrics;
+      document.getElementById('m-turns').textContent = m.total_turns;
+      document.getElementById('m-pass').textContent = m.passed;
+      document.getElementById('m-esc').textContent = m.escalated;
+      document.getElementById('m-blk').textContent = m.blocked;
+      document.getElementById('m-active').textContent = m.active_calls;
+      document.getElementById('m-ledger').textContent = mData.ledger_intact ? `INTACT (${mData.ledger_entries_checked})` : 'TAMPERED';
+
+      const tbody = document.getElementById('verdictsBody');
+      tbody.replaceChildren();
+      for (const v of vData.verdicts) {
+        const tr = document.createElement('tr');
+        const cells = [
+          `${v.call_id} #${v.turn_seq}`,
+          v.decision,
+          v.fsm_state,
+          v.risk_score.toFixed(3),
+          `${v.latency_us.toFixed(1)} us`,
+          v.violations.map(x => x.rule_id).join(', ') || '-',
+          v.redacted_text
+        ];
+        cells.forEach((val, idx) => {
+          const td = document.createElement('td');
+          if (idx === 1) {
+            const span = document.createElement('span');
+            span.className = `badge badge-${val}`;
+            span.textContent = val;
+            td.appendChild(span);
+          } else {
+            td.textContent = val;
+          }
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.getElementById('auditForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const seqEl = document.getElementById('turnSeq');
+      const payload = {
+        call_id: document.getElementById('callId').value,
+        turn_seq: Number(seqEl.value),
+        hour_ist: Number(document.getElementById('hourIst').value),
+        policy_id: document.getElementById('policyId').value,
+        max_waiver_pct: Number(document.getElementById('waiverCap').value),
+        customer_verified: document.getElementById('verified').value === 'true',
+        text: document.getElementById('utterance').value
+      };
+      const res = await fetch('/api/audit', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      document.getElementById('verdictOut').textContent = JSON.stringify(data.verdict, null, 2);
+      seqEl.value = Number(seqEl.value) + 1;
+      await refresh();
+    });
+
+    document.getElementById('simBtn').addEventListener('click', async () => {
+      await fetch('/api/simulate', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({num_calls: 150})
+      });
+      await refresh();
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', refresh);
+    refresh();
+  </script>
+</body>
+</html>
