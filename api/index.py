@@ -13,4 +13,8 @@ if str(_SRC) not in sys.path:
 from voice_audit.server import _ConsoleState, _make_handler  # noqa: E402
 
 _STATE = _ConsoleState(_ROOT / "policies")
-handler = _make_handler(_STATE)
+_BaseHandler = _make_handler(_STATE)
+
+
+class handler(_BaseHandler):
+    """Vercel Python serverless handler class."""
